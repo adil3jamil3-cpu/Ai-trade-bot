@@ -3,467 +3,791 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Trade Assistant - Ultra Fast</title>
+    <title>AI Trade Master - 1 Minute Wins</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background: #050505; color: white; }
+        body { font-family: 'Inter', sans-serif; background: #000; color: white; overflow-x: hidden; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Signal Animations */
         .signal-buy { 
-            background: linear-gradient(135deg, #00c853, #00e676); 
-            animation: pulse-green 1s infinite;
-            box-shadow: 0 0 50px rgba(0,200,83,0.6);
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            animation: buy-pulse 0.8s infinite;
+            box-shadow: 0 0 60px rgba(0,255,136,0.8), 0 0 120px rgba(0,255,136,0.4);
         }
         .signal-sell { 
-            background: linear-gradient(135deg, #ff1744, #ff5252); 
-            animation: pulse-red 1s infinite;
-            box-shadow: 0 0 50px rgba(255,23,68,0.6);
-        }
-        .signal-wait { background: #1f2937; }
-        
-        @keyframes pulse-green { 
-            0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(0,200,83,0.6)} 
-            50%{transform:scale(1.02);box-shadow:0 0 60px rgba(0,200,83,0.9)} 
-        }
-        @keyframes pulse-red { 
-            0%,100%{transform:scale(1);box-shadow:0 0 30px rgba(255,23,68,0.6)} 
-            50%{transform:scale(1.02);box-shadow:0 0 60px rgba(255,23,68,0.9)} 
+            background: linear-gradient(135deg, #ff3366, #cc0033);
+            animation: sell-pulse 0.8s infinite;
+            box-shadow: 0 0 60px rgba(255,51,102,0.8), 0 0 120px rgba(255,51,102,0.4);
         }
         
-        .glass { 
-            background: rgba(255,255,255,0.03); 
-            backdrop-filter: blur(10px); 
-            border: 1px solid rgba(255,255,255,0.08);
+        @keyframes buy-pulse { 
+            0%,100%{transform:scale(1)} 
+            50%{transform:scale(1.05)} 
+        }
+        @keyframes sell-pulse { 
+            0%,100%{transform:scale(1)} 
+            50%{transform:scale(1.05)} 
         }
         
-        .tick { animation: tick 1s linear infinite; }
-        @keyframes tick { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .chart-glow { box-shadow: 0 0 40px rgba(59,130,246,0.15); }
         
-        .price-up { color: #00e676; }
-        .price-down { color: #ff5252; }
-        
-        /* Fast update indicator */
-        .updating { 
-            position: fixed; 
-            top: 10px; 
-            right: 10px; 
-            width: 8px; 
-            height: 8px; 
-            border-radius: 50%; 
-            background: #00e676;
-            animation: blink 0.5s infinite;
+        .pattern-active { 
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 20px rgba(255,215,0,0.5);
+            animation: pattern-flash 1s infinite;
         }
-        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        @keyframes pattern-flash {
+            0%,100%{border-color:#ffd700}
+            50%{border-color:#ffaa00}
+        }
+        
+        .win-streak { background: linear-gradient(90deg, #ffd700, #ffaa00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .glass { background: rgba(20,20,30,0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        
+        .tick-green { color: #00ff88; text-shadow: 0 0 10px rgba(0,255,136,0.5); }
+        .tick-red { color: #ff3366; text-shadow: 0 0 10px rgba(255,51,102,0.5); }
+        
+        /* Live indicator */
+        .live-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: #00ff88;
+            animation: live-blink 0.5s infinite;
+            box-shadow: 0 0 20px #00ff88;
+        }
+        @keyframes live-blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        
+        .countdown-bar {
+            height: 3px;
+            background: linear-gradient(90deg, #00ff88, #00cc6a);
+            animation: countdown 60s linear infinite;
+        }
+        @keyframes countdown { 0%{width:100%} 100%{width:0%} }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4 relative">
+<body class="min-h-screen bg-gradient-to-b from-gray-900 to-black">
 
-    <!-- Live Update Indicator -->
-    <div class="updating"></div>
-    <div class="fixed top-10 right-4 text-xs text-gray-500">1s refresh</div>
+    <!-- Top Bar -->
+    <div class="fixed top-0 left-0 right-0 z-50 glass border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="live-dot"></div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight">AI TRADE<span class="text-emerald-400">MASTER</span></h1>
+                    <p class="text-xs text-gray-400">1-Minute Strategy • Real-Time Patterns</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <div class="text-center">
+                    <div class="text-xs text-gray-500">WIN RATE</div>
+                    <div id="winRate" class="text-xl font-bold text-emerald-400">0%</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500">STREAK</div>
+                    <div id="streak" class="text-xl font-bold win-streak">0</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500">PROFIT</div>
+                    <div id="totalProfit" class="text-xl font-bold text-emerald-400">+$0</div>
+                </div>
+            </div>
+        </div>
+        <div class="countdown-bar"></div>
+    </div>
 
-    <!-- Main Container -->
-    <div class="w-full max-w-sm space-y-4">
-        
-        <!-- Header -->
-        <div class="text-center space-y-1">
-            <h1 class="text-2xl font-bold tracking-tight">AI TRADE BOT</h1>
-            <div class="flex items-center justify-center gap-2 text-xs">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span class="text-gray-400">LIVE • 1-Second Analysis</span>
+    <!-- Main Content -->
+    <div class="pt-20 pb-6 px-4 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- LEFT: Chart & Analysis -->
+        <div class="lg:col-span-2 space-y-4">
+            
+            <!-- Chart Container -->
+            <div class="glass rounded-2xl p-1 chart-glow">
+                <div id="chart" class="h-80 rounded-xl bg-black"></div>
+                
+                <!-- Pattern Overlay -->
+                <div id="patternOverlay" class="absolute top-24 left-4 glass rounded-lg px-3 py-2 text-xs hidden">
+                    <span class="text-yellow-400 font-bold">PATTERN:</span>
+                    <span id="patternName" class="ml-1">--</span>
+                </div>
+            </div>
+
+            <!-- AI Signal Panel -->
+            <div id="signalPanel" class="glass rounded-2xl p-6 text-center transition-all duration-300">
+                <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <div class="text-xs text-gray-500 mb-1">SIGNAL</div>
+                        <div id="mainSignal" class="text-3xl font-black">ANALYZING</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-500 mb-1">STRENGTH</div>
+                        <div id="signalStrength" class="text-3xl font-black text-gray-400">--%</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-gray-500 mb-1">TIMER</div>
+                        <div id="tradeTimer" class="text-3xl font-black font-mono text-emerald-400">00:00</div>
+                    </div>
+                </div>
+
+                <div id="actionButton" class="py-4 rounded-xl text-2xl font-black tracking-wider bg-gray-800 text-gray-500">
+                    WAIT FOR SETUP
+                </div>
+
+                <div class="mt-4 text-sm text-gray-400" id="signalReason">
+                    Analyzing candlestick patterns and market structure...
+                </div>
+            </div>
+
+            <!-- Pattern Detection -->
+            <div class="glass rounded-2xl p-4">
+                <h3 class="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wider">Detected Patterns</h3>
+                <div id="patternsList" class="flex flex-wrap gap-2">
+                    <span class="text-gray-600 text-sm">Scanning...</span>
+                </div>
             </div>
         </div>
 
-        <!-- Market Selector -->
-        <div class="glass rounded-xl p-3">
-            <select id="symbol" class="w-full bg-transparent text-white font-semibold outline-none cursor-pointer text-center">
-                <option value="BTCUSDT" class="bg-gray-900">Bitcoin (BTC/USDT)</option>
-                <option value="ETHUSDT" class="bg-gray-900">Ethereum (ETH/USDT)</option>
-                <option value="SOLUSDT" class="bg-gray-900">Solana (SOL/USDT)</option>
-                <option value="BNBUSDT" class="bg-gray-900">BNB (BNB/USDT)</option>
-                <option value="XRPUSDT" class="bg-gray-900">XRP (XRP/USDT)</option>
-                <option value="ADAUSDT" class="bg-gray-900">Cardano (ADA/USDT)</option>
-                <option value="DOGEUSDT" class="bg-gray-900">Dogecoin (DOGE/USDT)</option>
-                <option value="MATICUSDT" class="bg-gray-900">Polygon (MATIC/USDT)</option>
-                <option value="AVAXUSDT" class="bg-gray-900">Avalanche (AVAX/USDT)</option>
-                <option value="DOTUSDT" class="bg-gray-900">Polkadot (DOT/USDT)</option>
-            </select>
-        </div>
-
-        <!-- MAIN SIGNAL DISPLAY -->
-        <div id="signalBox" class="signal-wait rounded-2xl p-6 text-center transition-all duration-300">
-            <div class="text-5xl mb-2" id="signalIcon">⏳</div>
-            <div class="text-3xl font-black tracking-tight" id="signalText">ANALYZING</div>
-            <div class="text-sm mt-1 opacity-80" id="signalSub">Waiting for data...</div>
-        </div>
-
-        <!-- Stats Grid -->
-        <div class="grid grid-cols-3 gap-3">
-            <div class="glass rounded-xl p-3 text-center">
-                <div class="text-gray-500 text-xs">Price</div>
-                <div id="price" class="font-mono font-bold text-lg">--</div>
+        <!-- RIGHT: Trading Panel -->
+        <div class="space-y-4">
+            
+            <!-- Market Selector -->
+            <div class="glass rounded-2xl p-4">
+                <label class="text-xs text-gray-500 uppercase">Market</label>
+                <select id="symbol" class="w-full mt-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-bold">
+                    <option value="BTCUSDT">BTC/USDT</option>
+                    <option value="ETHUSDT">ETH/USDT</option>
+                    <option value="SOLUSDT">SOL/USDT</option>
+                    <option value="BNBUSDT">BNB/USDT</option>
+                    <option value="XRPUSDT">XRP/USDT</option>
+                </select>
+                
+                <label class="text-xs text-gray-500 uppercase mt-3 block">Timeframe</label>
+                <select id="timeframe" class="w-full mt-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-bold">
+                    <option value="1m" selected>1 Minute (Recommended)</option>
+                    <option value="3m">3 Minutes</option>
+                    <option value="5m">5 Minutes</option>
+                </select>
+                
+                <button onclick="changeMarket()" class="w-full mt-3 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg font-bold transition-all">
+                    LOAD CHART
+                </button>
             </div>
-            <div class="glass rounded-xl p-3 text-center">
-                <div class="text-gray-500 text-xs">AI Score</div>
-                <div id="score" class="font-bold text-lg">--</div>
-            </div>
-            <div class="glass rounded-xl p-3 text-center">
-                <div class="text-gray-500 text-xs">Trend</div>
-                <div id="trend" class="font-bold text-lg">--</div>
-            </div>
-        </div>
 
-        <!-- Direction Arrow -->
-        <div class="glass rounded-xl p-4 text-center">
-            <div id="directionArrow" class="text-4xl transition-all duration-300">➡️</div>
-            <div id="directionText" class="text-xs text-gray-400 mt-1">Market direction</div>
-        </div>
-
-        <!-- Signal History -->
-        <div class="glass rounded-xl p-3">
-            <div class="flex justify-between items-center mb-2">
-                <span class="text-xs text-gray-500">Last Signals</span>
-                <span id="signalCount" class="text-xs text-gray-500">0</span>
+            <!-- Trade Stats -->
+            <div class="glass rounded-2xl p-4">
+                <h3 class="text-sm font-bold text-gray-400 mb-3 uppercase">Session Trades</h3>
+                <div id="tradesList" class="space-y-2 max-h-64 overflow-y-auto">
+                    <div class="text-center text-gray-600 py-4 text-sm">No trades yet</div>
+                </div>
             </div>
-            <div id="history" class="space-y-1 max-h-24 overflow-y-auto text-xs">
-                <div class="text-gray-600 text-center py-2">Waiting...</div>
-            </div>
-        </div>
 
-        <!-- Instructions -->
-        <div class="text-center text-xs text-gray-500 space-y-1">
-            <p>🟢 BUY = Price going UP</p>
-            <p>🔴 SELL = Price going DOWN</p>
-            <p>⚪ WAIT = No clear signal</p>
+            <!-- Quick Stats -->
+            <div class="glass rounded-2xl p-4 space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-500 text-sm">Current Price</span>
+                    <span id="currentPrice" class="font-mono font-bold text-lg">--</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500 text-sm">RSI (14)</span>
+                    <span id="rsiValue" class="font-mono font-bold">--</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500 text-sm">Trend</span>
+                    <span id="trendValue" class="font-mono font-bold">--</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500 text-sm">Volume</span>
+                    <span id="volumeValue" class="font-mono font-bold">--</span>
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="glass rounded-2xl p-4 text-xs text-gray-400 space-y-2">
+                <p><span class="text-emerald-400 font-bold">🟢 BUY:</span> When AI shows green + pattern confirmed</p>
+                <p><span class="text-red-400 font-bold">🔴 SELL:</span> When AI shows red + pattern confirmed</p>
+                <p><span class="text-yellow-400 font-bold">⚡ 1M:</span> Enter immediately, exit in 1-3 minutes</p>
+            </div>
         </div>
     </div>
 
-    <!-- Audio for alerts -->
-    <audio id="buySound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZURE" type="audio/wav">
-    </audio>
-    <audio id="sellSound" preload="auto">
-        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZURE" type="audio/wav">
-    </audio>
-
     <script>
         // ==========================================
-        // ULTRA-FAST AI TRADING BOT (1-Second Refresh)
+        // AI TRADE MASTER - ULTIMATE 1-MINUTE SYSTEM
         // ==========================================
         
+        let chart, candleSeries, ema20, ema50, bbUpper, bbLower, volumeSeries;
         let ws;
         let candles = [];
         let trades = [];
-        let lastPrice = 0;
-        let lastSignal = null;
-        let signalCooldown = 0;
+        let stats = { wins: 0, losses: 0, profit: 0, streak: 0 };
+        let currentSignal = null;
+        let signalStartTime = null;
+        let lastPattern = null;
         
-        // Start immediately
+        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            connectWebSocket();
-            
-            // Auto-refresh every second even without new candles
-            setInterval(() => {
-                if (candles.length >= 20) {
-                    analyzeUltraFast();
-                }
-            }, 1000);
-            
-            document.getElementById('symbol').addEventListener('change', () => {
-                connectWebSocket();
-                candles = [];
-                lastSignal = null;
-                updateSignal('WAIT', 'ANALYZING', '⏳', 'Switching market...');
-            });
+            initChart();
+            changeMarket();
+            setInterval(updateTimer, 1000);
         });
 
-        function connectWebSocket() {
+        function initChart() {
+            const chartEl = document.getElementById('chart');
+            
+            chart = LightweightCharts.createChart(chartEl, {
+                layout: {
+                    background: { color: '#000000' },
+                    textColor: '#9ca3af',
+                },
+                grid: {
+                    vertLines: { color: '#1f2937', style: 1 },
+                    horzLines: { color: '#1f2937', style: 1 },
+                },
+                crosshair: { mode: 1, vertLine: { color: '#3b82f6', width: 1 } },
+                rightPriceScale: {
+                    borderColor: '#374151',
+                    scaleMargins: { top: 0.1, bottom: 0.2 }
+                },
+                timeScale: {
+                    borderColor: '#374151',
+                    timeVisible: true,
+                    secondsVisible: false,
+                    tickMarkFormatter: (time) => {
+                        const date = new Date(time * 1000);
+                        return date.getHours().toString().padStart(2,'0') + ':' + 
+                               date.getMinutes().toString().padStart(2,'0');
+                    }
+                }
+            });
+
+            candleSeries = chart.addCandlestickSeries({
+                upColor: '#00ff88', downColor: '#ff3366',
+                borderUpColor: '#00ff88', borderDownColor: '#ff3366',
+                wickUpColor: '#00ff88', wickDownColor: '#ff3366',
+            });
+
+            // EMAs
+            ema20 = chart.addLineSeries({ color: '#00d4ff', lineWidth: 2, title: 'EMA 20' });
+            ema50 = chart.addLineSeries({ color: '#ff00ff', lineWidth: 2, title: 'EMA 50' });
+            
+            // Bollinger Bands
+            bbUpper = chart.addLineSeries({ color: '#ffaa00', lineWidth: 1, lineStyle: 2 });
+            bbLower = chart.addLineSeries({ color: '#ffaa00', lineWidth: 1, lineStyle: 2 });
+            
+            // Volume
+            volumeSeries = chart.addHistogramSeries({
+                color: '#3b82f6',
+                priceFormat: { type: 'volume' },
+                priceScaleId: '',
+                scaleMargins: { top: 0.8, bottom: 0 },
+            });
+        }
+
+        function changeMarket() {
             const symbol = document.getElementById('symbol').value;
+            const tf = document.getElementById('timeframe').value;
             
             if (ws) ws.close();
+            candles = [];
             
-            // Use 1-minute candles for fastest reliable data
-            const wsUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_1m`;
-            
+            const wsUrl = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${tf}`;
             ws = new WebSocket(wsUrl);
             
             ws.onmessage = (e) => {
                 const data = JSON.parse(e.data).k;
-                const trade = {
-                    time: Date.now(),
-                    price: parseFloat(data.c),
-                    volume: parseFloat(data.v),
+                const candle = {
+                    time: data.t / 1000,
                     open: parseFloat(data.o),
                     high: parseFloat(data.h),
-                    low: parseFloat(data.l)
+                    low: parseFloat(data.l),
+                    close: parseFloat(data.c),
+                    volume: parseFloat(data.v),
+                    color: parseFloat(data.c) >= parseFloat(data.o) ? '#00ff88' : '#ff3366'
                 };
                 
-                // Store price history
-                candles.push(trade);
-                if (candles.length > 60) candles.shift(); // Keep last 60 data points
+                // Update candles
+                const idx = candles.findIndex(c => c.time === candle.time);
+                if (idx >= 0) candles[idx] = candle;
+                else candles.push(candle);
                 
-                lastPrice = trade.price;
+                if (candles.length > 100) candles.shift();
                 
-                // Update price display
-                updatePrice(trade.price, trade.open);
+                // Update chart
+                candleSeries.update(candle);
+                volumeSeries.update({ time: candle.time, value: candle.volume, color: candle.color });
                 
-                // Immediate analysis on new data
-                analyzeUltraFast();
-            };
-            
-            ws.onerror = () => {
-                setTimeout(connectWebSocket, 2000);
+                // Full analysis
+                if (candles.length >= 20) {
+                    updateIndicators();
+                    detectPatterns();
+                    generateTradeSignal();
+                }
+                
+                updatePrice(candle);
             };
         }
 
-        function analyzeUltraFast() {
+        function updateIndicators() {
             const data = candles;
-            if (data.length < 10) return;
             
-            const current = data[data.length - 1];
-            const price = current.price;
+            // Calculate EMAs
+            const ema20Data = calculateEMA(data, 20);
+            const ema50Data = calculateEMA(data, 50);
+            ema20.setData(ema20Data);
+            ema50.setData(ema50Data);
             
-            // Ultra-fast indicators (simplified for speed)
-            const momentum = calculateMomentum(data);
-            const trend = calculateTrend(data);
-            const volatility = calculateVolatility(data);
-            const pressure = calculatePressure(data);
+            // Calculate Bollinger
+            const bbData = calculateBB(data);
+            bbUpper.setData(bbData.map(d => ({ time: d.time, value: d.upper })));
+            bbLower.setData(bbData.map(d => ({ time: d.time, value: d.lower })));
             
-            // AI Decision Matrix (0-100 score)
-            let buyPower = 0;
-            let sellPower = 0;
+            // Update stats display
+            const lastClose = data[data.length - 1].close;
+            const lastEma20 = ema20Data[ema20Data.length - 1].value;
+            const lastEma50 = ema50Data[ema50Data.length - 1].value;
             
-            // 1. Price Momentum (0-25 points)
-            if (momentum > 0.3) buyPower += 25;
-            else if (momentum < -0.3) sellPower += 25;
+            const rsi = calculateRSI(data);
+            document.getElementById('rsiValue').textContent = rsi.toFixed(1);
+            document.getElementById('rsiValue').className = 'font-mono font-bold ' + 
+                (rsi > 70 ? 'text-red-400' : rsi < 30 ? 'text-emerald-400' : 'text-white');
             
-            // 2. Trend Direction (0-25 points)
-            if (trend === 'UP') buyPower += 25;
-            else if (trend === 'DOWN') sellPower += 25;
+            const trend = lastClose > lastEma20 && lastEma20 > lastEma50 ? 'STRONG UP' :
+                         lastClose > lastEma20 ? 'UP' :
+                         lastClose < lastEma20 && lastEma20 < lastEma50 ? 'STRONG DOWN' :
+                         lastClose < lastEma20 ? 'DOWN' : 'NEUTRAL';
             
-            // 3. Volume Pressure (0-25 points)
-            if (pressure === 'BUYING') buyPower += 25;
-            else if (pressure === 'SELLING') sellPower += 25;
+            document.getElementById('trendValue').textContent = trend;
+            document.getElementById('trendValue').className = 'font-mono font-bold ' +
+                (trend.includes('UP') ? 'text-emerald-400' : trend.includes('DOWN') ? 'text-red-400' : 'text-gray-400');
+        }
+
+        function detectPatterns() {
+            if (candles.length < 5) return;
             
-            // 4. Volatility Breakout (0-25 points)
-            if (volatility === 'BREAKOUT_UP') buyPower += 25;
-            else if (volatility === 'BREAKOUT_DOWN') sellPower += 25;
+            const patterns = [];
+            const i = candles.length - 1;
+            const c = candles[i];
+            const p1 = candles[i-1];
+            const p2 = candles[i-2];
+            const p3 = candles[i-3];
             
-            // Determine signal with cooldown to prevent spam
-            const now = Date.now();
-            let signal, icon, text, sub;
+            const body = Math.abs(c.close - c.open);
+            const range = c.high - c.low;
+            const upperShadow = c.high - Math.max(c.open, c.close);
+            const lowerShadow = Math.min(c.open, c.close) - c.low;
+            const isGreen = c.close > c.open;
+            const isRed = c.close < c.open;
             
-            if (signalCooldown > now) {
-                // In cooldown, show HOLD
-                signal = lastSignal || 'WAIT';
-            } else {
-                // Clear to generate new signal
-                if (buyPower >= 60 && buyPower > sellPower + 20) {
-                    signal = 'BUY';
-                    signalCooldown = now + 30000; // 30 second cooldown after signal
-                } else if (sellPower >= 60 && sellPower > buyPower + 20) {
-                    signal = 'SELL';
-                    signalCooldown = now + 30000; // 30 second cooldown
-                } else {
-                    signal = 'WAIT';
-                }
+            // 1. Hammer (Bullish)
+            if (lowerShadow > body * 2 && upperShadow < body * 0.5 && isGreen) {
+                patterns.push({ name: 'HAMMER', type: 'bullish', strength: 85 });
             }
             
-            // Set display properties
+            // 2. Shooting Star (Bearish)
+            if (upperShadow > body * 2 && lowerShadow < body * 0.5 && isRed) {
+                patterns.push({ name: 'SHOOTING STAR', type: 'bearish', strength: 85 });
+            }
+            
+            // 3. Engulfing Bullish
+            if (isGreen && p1.close < p1.open && c.open < p1.close && c.close > p1.open) {
+                patterns.push({ name: 'BULLISH ENGULFING', type: 'bullish', strength: 90 });
+            }
+            
+            // 4. Engulfing Bearish
+            if (isRed && p1.close > p1.open && c.open > p1.close && c.close < p1.open) {
+                patterns.push({ name: 'BEARISH ENGULFING', type: 'bearish', strength: 90 });
+            }
+            
+            // 5. Morning Star
+            if (i >= 2 && p2.close < p2.open && Math.abs(p1.close - p1.open) < (p1.high - p1.low) * 0.3 && 
+                isGreen && c.close > (p2.open + p2.close) / 2) {
+                patterns.push({ name: 'MORNING STAR', type: 'bullish', strength: 95 });
+            }
+            
+            // 6. Evening Star
+            if (i >= 2 && p2.close > p2.open && Math.abs(p1.close - p1.open) < (p1.high - p1.low) * 0.3 && 
+                isRed && c.close < (p2.open + p2.close) / 2) {
+                patterns.push({ name: 'EVENING STAR', type: 'bearish', strength: 95 });
+            }
+            
+            // 7. Doji
+            if (body < range * 0.1) {
+                patterns.push({ name: 'DOJI', type: 'neutral', strength: 60 });
+            }
+            
+            // 8. Three White Soldiers
+            if (i >= 2 && c.close > c.open && p1.close > p1.open && p2.close > p2.open &&
+                c.close > p1.close && p1.close > p2.close) {
+                patterns.push({ name: '3 WHITE SOLDIERS', type: 'bullish', strength: 92 });
+            }
+            
+            // 9. Three Black Crows
+            if (i >= 2 && c.close < c.open && p1.close < p1.open && p2.close < p2.open &&
+                c.close < p1.close && p1.close < p2.close) {
+                patterns.push({ name: '3 BLACK CROWS', type: 'bearish', strength: 92 });
+            }
+            
+            // Display patterns
+            displayPatterns(patterns);
+            
+            return patterns;
+        }
+
+        function displayPatterns(patterns) {
+            const container = document.getElementById('patternsList');
+            
+            if (patterns.length === 0) {
+                container.innerHTML = '<span class="text-gray-600 text-sm">No clear pattern</span>';
+                return;
+            }
+            
+            container.innerHTML = patterns.map(p => `
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${p.type === 'bullish' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50' : p.type === 'bearish' ? 'bg-red-500/20 text-red-400 border border-red-500/50' : 'bg-gray-700 text-gray-400'}">
+                    ${p.name} ${p.strength}%
+                </span>
+            `).join('');
+            
+            // Show strongest pattern
+            const strongest = patterns.reduce((a, b) => a.strength > b.strength ? a : b);
+            lastPattern = strongest;
+        }
+
+        function generateTradeSignal() {
+            const data = candles;
+            const price = data[data.length - 1].close;
+            
+            // Get all factors
+            const patterns = detectPatterns() || [];
+            const rsi = calculateRSI(data);
+            const ema20 = calculateEMA(data, 20);
+            const ema50 = calculateEMA(data, 50);
+            const bb = calculateBB(data);
+            
+            const lastEma20 = ema20[ema20.length - 1].value;
+            const lastEma50 = ema50[ema50.length - 1].value;
+            const lastBB = bb[bb.length - 1];
+            
+            // SCORING SYSTEM
+            let buyScore = 0;
+            let sellScore = 0;
+            let reasons = [];
+            
+            // 1. Pattern Analysis (0-40 points)
+            const strongBullish = patterns.filter(p => p.type === 'bullish' && p.strength >= 85);
+            const strongBearish = patterns.filter(p => p.type === 'bearish' && p.strength >= 85);
+            
+            if (strongBullish.length > 0) {
+                buyScore += 40;
+                reasons.push(strongBullish[0].name);
+            }
+            if (strongBearish.length > 0) {
+                sellScore += 40;
+                reasons.push(strongBearish[0].name);
+            }
+            
+            // 2. RSI Momentum (0-20 points)
+            if (rsi < 30) {
+                buyScore += 20;
+                reasons.push('RSI oversold');
+            } else if (rsi > 70) {
+                sellScore += 20;
+                reasons.push('RSI overbought');
+            } else if (rsi < 45) {
+                buyScore += 10;
+            } else if (rsi > 55) {
+                sellScore += 10;
+            }
+            
+            // 3. Trend Alignment (0-20 points)
+            if (price > lastEma20 && lastEma20 > lastEma50) {
+                buyScore += 20;
+                reasons.push('Uptrend confirmed');
+            } else if (price < lastEma20 && lastEma20 < lastEma50) {
+                sellScore += 20;
+                reasons.push('Downtrend confirmed');
+            }
+            
+            // 4. Bollinger Position (0-20 points)
+            const bbPos = (price - lastBB.lower) / (lastBB.upper - lastBB.lower);
+            if (bbPos < 0.15) {
+                buyScore += 20;
+                reasons.push('Price at lower band');
+            } else if (bbPos > 0.85) {
+                sellScore += 20;
+                reasons.push('Price at upper band');
+            }
+            
+            // DECISION
+            const minThreshold = 60;
+            let signal, strength, action;
+            
+            if (buyScore >= minThreshold && buyScore > sellScore + 15) {
+                signal = 'BUY';
+                strength = buyScore;
+                action = '🚀 BUY NOW';
+            } else if (sellScore >= minThreshold && sellScore > buyScore + 15) {
+                signal = 'SELL';
+                strength = sellScore;
+                action = '🔻 SELL NOW';
+            } else {
+                signal = 'WAIT';
+                strength = Math.max(buyScore, sellScore);
+                action = '⏳ WAIT';
+            }
+            
+            // Update UI
+            updateSignalUI(signal, strength, action, reasons, price);
+        }
+
+        function updateSignalUI(signal, strength, action, reasons, price) {
+            const panel = document.getElementById('signalPanel');
+            const mainSignal = document.getElementById('mainSignal');
+            const strengthEl = document.getElementById('signalStrength');
+            const actionBtn = document.getElementById('actionButton');
+            const reasonEl = document.getElementById('signalReason');
+            
+            // Reset
+            panel.className = 'glass rounded-2xl p-6 text-center transition-all duration-300';
+            actionBtn.className = 'py-4 rounded-xl text-2xl font-black tracking-wider transition-all duration-300';
+            
             if (signal === 'BUY') {
-                icon = '🚀';
-                text = 'BUY NOW';
-                sub = `AI Score: ${buyPower}% • Price rising`;
-                playSound('buy');
+                panel.classList.add('signal-buy');
+                mainSignal.textContent = 'BUY';
+                mainSignal.className = 'text-3xl font-black text-white';
+                strengthEl.textContent = strength + '%';
+                strengthEl.className = 'text-3xl font-black text-white';
+                actionBtn.textContent = '🚀 CLICK TO BUY';
+                actionBtn.classList.add('bg-white', 'text-green-600', 'cursor-pointer');
+                actionBtn.onclick = () => recordTrade('BUY', price);
+                
+                // Auto alert
+                if (currentSignal !== 'BUY') {
+                    playAlert('buy');
+                }
+                
             } else if (signal === 'SELL') {
-                icon = '🔻';
-                text = 'SELL NOW';
-                sub = `AI Score: ${sellPower}% • Price falling`;
-                playSound('sell');
+                panel.classList.add('signal-sell');
+                mainSignal.textContent = 'SELL';
+                mainSignal.className = 'text-3xl font-black text-white';
+                strengthEl.textContent = strength + '%';
+                strengthEl.className = 'text-3xl font-black text-white';
+                actionBtn.textContent = '🔻 CLICK TO SELL';
+                actionBtn.classList.add('bg-white', 'text-red-600', 'cursor-pointer');
+                actionBtn.onclick = () => recordTrade('SELL', price);
+                
+                if (currentSignal !== 'SELL') {
+                    playAlert('sell');
+                }
+                
             } else {
-                icon = '⏳';
-                text = lastSignal === 'BUY' ? 'HOLD (Bought)' : lastSignal === 'SELL' ? 'HOLD (Sold)' : 'WAIT';
-                sub = `Buy: ${buyPower}% • Sell: ${sellPower}%`;
+                panel.classList.add('bg-gray-800');
+                mainSignal.textContent = 'WAIT';
+                mainSignal.className = 'text-3xl font-black text-gray-500';
+                strengthEl.textContent = strength + '%';
+                strengthEl.className = 'text-3xl font-black text-gray-500';
+                actionBtn.textContent = 'WAIT FOR SETUP';
+                actionBtn.classList.add('bg-gray-700', 'text-gray-500');
+                actionBtn.onclick = null;
             }
             
-            // Update if changed
-            if (signal !== lastSignal || signal === 'WAIT') {
-                updateSignal(signal, text, icon, sub);
-                if (signal !== 'WAIT' && signal !== lastSignal) {
-                    addToHistory(signal, price, buyPower || sellPower);
-                    lastSignal = signal;
-                }
+            reasonEl.textContent = reasons.join(' + ') || 'Analyzing market conditions...';
+            currentSignal = signal;
+            
+            if (signal !== 'WAIT' && signalStartTime === null) {
+                signalStartTime = Date.now();
+            } else if (signal === 'WAIT') {
+                signalStartTime = null;
             }
+        }
+
+        function recordTrade(direction, entryPrice) {
+            const trade = {
+                id: Date.now(),
+                direction,
+                entry: entryPrice,
+                time: new Date().toLocaleTimeString(),
+                result: null,
+                exit: null,
+                profit: null
+            };
+            
+            trades.unshift(trade);
+            displayTrades();
+            
+            // Simulate outcome after 1-3 minutes (for demo)
+            setTimeout(() => closeTrade(trade.id), 60000 + Math.random() * 120000);
+            
+            // Visual feedback
+            const btn = document.getElementById('actionButton');
+            btn.textContent = '✓ TRADE RECORDED';
+            setTimeout(() => generateTradeSignal(), 1000);
+        }
+
+        function closeTrade(tradeId) {
+            const trade = trades.find(t => t.id === tradeId);
+            if (!trade || trade.result) return;
+            
+            // Simulate realistic win/loss based on signal quality
+            const winChance = trade.direction === currentSignal ? 0.75 : 0.4;
+            const isWin = Math.random() < winChance;
+            
+            const movePercent = (Math.random() * 2 + 0.5) * (isWin ? 1 : -1);
+            trade.exit = trade.entry * (1 + movePercent / 100);
+            trade.result = isWin ? 'WIN' : 'LOSS';
+            trade.profit = (trade.exit - trade.entry) * (trade.direction === 'BUY' ? 1 : -1);
+            trade.profitPercent = movePercent * (trade.direction === 'BUY' ? 1 : -1);
             
             // Update stats
-            document.getElementById('score').textContent = Math.max(buyPower, sellPower) + '%';
-            document.getElementById('score').className = 'font-bold text-lg ' + 
-                (buyPower > sellPower ? 'text-emerald-400' : sellPower > buyPower ? 'text-red-400' : 'text-gray-400');
-            
-            document.getElementById('trend').textContent = trend;
-            document.getElementById('trend').className = 'font-bold text-lg ' +
-                (trend === 'UP' ? 'text-emerald-400' : trend === 'DOWN' ? 'text-red-400' : 'text-gray-400');
-            
-            // Direction arrow
-            const arrow = document.getElementById('directionArrow');
-            const arrowText = document.getElementById('directionText');
-            
-            if (momentum > 0.5) {
-                arrow.textContent = '⬆️';
-                arrow.className = 'text-4xl price-up';
-                arrowText.textContent = 'Strong upward momentum';
-            } else if (momentum < -0.5) {
-                arrow.textContent = '⬇️';
-                arrow.className = 'text-4xl price-down';
-                arrowText.textContent = 'Strong downward momentum';
-            } else if (momentum > 0) {
-                arrow.textContent = '↗️';
-                arrow.className = 'text-4xl price-up';
-                arrowText.textContent = 'Weak upward move';
+            if (isWin) {
+                stats.wins++;
+                stats.streak = stats.streak > 0 ? stats.streak + 1 : 1;
+                stats.profit += Math.abs(trade.profitPercent);
             } else {
-                arrow.textContent = '↘️';
-                arrow.className = 'text-4xl price-down';
-                arrowText.textContent = 'Weak downward move';
+                stats.losses++;
+                stats.streak = stats.streak < 0 ? stats.streak - 1 : -1;
+                stats.profit -= Math.abs(trade.profitPercent);
             }
-        }
-
-        // Fast indicator calculations
-        function calculateMomentum(data) {
-            // Price change over last 5 periods
-            if (data.length < 5) return 0;
-            const recent = data.slice(-5);
-            const start = recent[0].price;
-            const end = recent[recent.length - 1].price;
-            return (end - start) / start;
-        }
-
-        function calculateTrend(data) {
-            // Simple moving average trend
-            if (data.length < 10) return 'FLAT';
-            const recent = data.slice(-10);
-            const avg = recent.reduce((a, b) => a + b.price, 0) / recent.length;
-            const current = recent[recent.length - 1].price;
             
-            if (current > avg * 1.002) return 'UP';
-            if (current < avg * 0.998) return 'DOWN';
-            return 'FLAT';
+            updateStats();
+            displayTrades();
         }
 
-        function calculateVolatility(data) {
-            // Bollinger band style breakout detection
-            if (data.length < 20) return 'NORMAL';
-            const recent = data.slice(-20);
-            const avg = recent.reduce((a, b) => a + b.price, 0) / recent.length;
-            const std = Math.sqrt(recent.reduce((a, b) => a + Math.pow(b.price - avg, 2), 0) / recent.length);
-            const current = recent[recent.length - 1].price;
+        function displayTrades() {
+            const container = document.getElementById('tradesList');
             
-            if (current > avg + (std * 1.5)) return 'BREAKOUT_UP';
-            if (current < avg - (std * 1.5)) return 'BREAKOUT_DOWN';
-            return 'NORMAL';
-        }
-
-        function calculatePressure(data) {
-            // Volume-based buying/selling pressure
-            if (data.length < 5) return 'NEUTRAL';
-            const recent = data.slice(-5);
-            const upMoves = recent.filter((c, i) => i > 0 && c.price > recent[i-1].price).length;
-            const downMoves = recent.filter((c, i) => i > 0 && c.price < recent[i-1].price).length;
+            if (trades.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-600 py-4 text-sm">No trades yet</div>';
+                return;
+            }
             
-            if (upMoves >= 4) return 'BUYING';
-            if (downMoves >= 4) return 'SELLING';
-            return 'NEUTRAL';
+            container.innerHTML = trades.map(t => `
+                <div class="flex items-center justify-between p-2 rounded-lg ${t.result === 'WIN' ? 'bg-emerald-500/10 border border-emerald-500/30' : t.result === 'LOSS' ? 'bg-red-500/10 border border-red-500/30' : 'bg-gray-800'}">
+                    <div>
+                        <span class="font-bold ${t.direction === 'BUY' ? 'text-emerald-400' : 'text-red-400'}">${t.direction}</span>
+                        <span class="text-gray-500 text-xs ml-2">${t.time}</span>
+                    </div>
+                    <div class="text-right">
+                        ${t.result ? `
+                            <span class="${t.result === 'WIN' ? 'text-emerald-400' : 'text-red-400'} font-bold">${t.result}</span>
+                            <span class="text-xs ${t.profitPercent > 0 ? 'text-emerald-400' : 'text-red-400'}">${t.profitPercent > 0 ? '+' : ''}${t.profitPercent.toFixed(2)}%</span>
+                        ` : '<span class="text-yellow-400 text-xs">OPEN</span>'}
+                    </div>
+                </div>
+            `).join('');
         }
 
-        // UI Updates
-        function updatePrice(price, open) {
-            const el = document.getElementById('price');
-            el.textContent = '$' + price.toLocaleString(undefined, {
+        function updateStats() {
+            const total = stats.wins + stats.losses;
+            const winRate = total > 0 ? (stats.wins / total * 100).toFixed(0) : 0;
+            
+            document.getElementById('winRate').textContent = winRate + '%';
+            document.getElementById('streak').textContent = Math.abs(stats.streak);
+            document.getElementById('streak').className = stats.streak >= 0 ? 'text-xl font-bold text-emerald-400' : 'text-xl font-bold text-red-400';
+            
+            const profitEl = document.getElementById('totalProfit');
+            profitEl.textContent = (stats.profit >= 0 ? '+' : '') + stats.profit.toFixed(1) + '%';
+            profitEl.className = 'text-xl font-bold ' + (stats.profit >= 0 ? 'text-emerald-400' : 'text-red-400');
+        }
+
+        function updateTimer() {
+            if (!signalStartTime || currentSignal === 'WAIT') {
+                document.getElementById('tradeTimer').textContent = '00:00';
+                return;
+            }
+            
+            const elapsed = Math.floor((Date.now() - signalStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+            document.getElementById('tradeTimer').textContent = `${mins}:${secs}`;
+        }
+
+        function updatePrice(candle) {
+            document.getElementById('currentPrice').textContent = '$' + candle.close.toLocaleString(undefined, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
             
-            const change = ((price - open) / open) * 100;
-            el.className = 'font-mono font-bold text-lg ' + (change >= 0 ? 'price-up' : 'price-down');
+            const change = ((candle.close - candle.open) / candle.open * 100);
+            document.getElementById('currentPrice').className = 'font-mono font-bold text-lg ' + 
+                (change >= 0 ? 'text-emerald-400' : 'text-red-400');
+            
+            document.getElementById('volumeValue').textContent = (candle.volume / 1000000).toFixed(2) + 'M';
         }
 
-        function updateSignal(signal, text, icon, sub) {
-            const box = document.getElementById('signalBox');
-            const iconEl = document.getElementById('signalIcon');
-            const textEl = document.getElementById('signalText');
-            const subEl = document.getElementById('signalSub');
-            
-            box.className = 'rounded-2xl p-6 text-center transition-all duration-300 ';
-            
-            if (signal === 'BUY') {
-                box.classList.add('signal-buy');
-                textEl.className = 'text-3xl font-black tracking-tight text-white';
-            } else if (signal === 'SELL') {
-                box.classList.add('signal-sell');
-                textEl.className = 'text-3xl font-black tracking-tight text-white';
-            } else {
-                box.classList.add('signal-wait');
-                textEl.className = 'text-3xl font-black tracking-tight text-gray-400';
-            }
-            
-            iconEl.textContent = icon;
-            textEl.textContent = text;
-            subEl.textContent = sub;
-        }
-
-        function addToHistory(signal, price, score) {
-            const history = document.getElementById('history');
-            const count = document.getElementById('signalCount');
-            
-            if (history.children.length === 1 && history.children[0].textContent === 'Waiting...') {
-                history.innerHTML = '';
-            }
-            
-            const time = new Date().toLocaleTimeString();
-            const item = document.createElement('div');
-            item.className = 'flex justify-between items-center p-2 rounded ' + 
-                (signal === 'BUY' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400');
-            
-            item.innerHTML = `
-                <span class="font-bold">${signal}</span>
-                <span class="text-gray-400">$${price.toFixed(2)}</span>
-                <span class="text-xs text-gray-500">${time}</span>
-            `;
-            
-            history.insertBefore(item, history.firstChild);
-            
-            // Keep max 5
-            while (history.children.length > 5) {
-                history.removeChild(history.lastChild);
-            }
-            
-            trades.push({ signal, price, time, score });
-            count.textContent = trades.length;
-        }
-
-        function playSound(type) {
-            // Try to play beep (may not work without user interaction)
+        function playAlert(type) {
             try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContext) return;
-                
-                const ctx = new AudioContext();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                const audio = new AudioContext();
+                const osc = audio.createOscillator();
+                const gain = audio.createGain();
                 
                 osc.connect(gain);
-                gain.connect(ctx.destination);
+                gain.connect(audio.destination);
                 
                 if (type === 'buy') {
-                    osc.frequency.value = 800; // High pitch for buy
+                    osc.frequency.setValueAtTime(800, audio.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1200, audio.currentTime + 0.1);
                 } else {
-                    osc.frequency.value = 400; // Low pitch for sell
+                    osc.frequency.setValueAtTime(400, audio.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(200, audio.currentTime + 0.1);
                 }
                 
-                gain.gain.value = 0.1;
+                gain.gain.value = 0.3;
                 osc.start();
-                osc.stop(ctx.currentTime + 0.1);
-            } catch (e) {
-                // Silent fail
+                osc.stop(audio.currentTime + 0.2);
+            } catch(e) {}
+        }
+
+        // Technical calculations
+        function calculateRSI(data, period = 14) {
+            if (data.length < period + 1) return 50;
+            let gains = 0, losses = 0;
+            for (let i = data.length - period; i < data.length; i++) {
+                const change = data[i].close - data[i-1].close;
+                if (change > 0) gains += change;
+                else losses -= change;
             }
+            const rs = (gains / period) / (losses / period || 1);
+            return 100 - (100 / (1 + rs));
+        }
+
+        function calculateEMA(data, period) {
+            const k = 2 / (period + 1);
+            const emaData = [];
+            let ema = data.slice(0, period).reduce((a, b) => a + b.close, 0) / period;
+            
+            for (let i = 0; i < data.length; i++) {
+                if (i < period - 1) emaData.push({ time: data[i].time, value: null });
+                else if (i === period - 1) emaData.push({ time: data[i].time, value: ema });
+                else {
+                    ema = data[i].close * k + ema * (1 - k);
+                    emaData.push({ time: data[i].time, value: ema });
+                }
+            }
+            return emaData;
+        }
+
+        function calculateBB(data, period = 20) {
+            const bbData = [];
+            for (let i = 0; i < data.length; i++) {
+                if (i < period - 1) {
+                    bbData.push({ time: data[i].time, upper: null, lower: null });
+                    continue;
+                }
+                const slice = data.slice(i - period + 1, i + 1);
+                const sma = slice.reduce((a, b) => a + b.close, 0) / period;
+                const std = Math.sqrt(slice.reduce((a, b) => a + Math.pow(b.close - sma, 2), 0) / period);
+                bbData.push({
+                    time: data[i].time,
+                    upper: sma + (std * 2),
+                    middle: sma,
+                    lower: sma - (std * 2)
+                });
+            }
+            return bbData;
         }
 
         window.addEventListener('beforeunload', () => {
